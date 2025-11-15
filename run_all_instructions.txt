@@ -1,0 +1,337 @@
+# RL Trading Simulator - Complete Setup and Run Instructions
+
+## Prerequisites
+- Python 3.9 or higher
+- pip (Python package manager)
+- Modern web browser (Chrome, Firefox, Edge, Safari)
+
+## Project Structure
+```
+project-root/
+├─ backend/
+│  ├─ app/
+│  │  ├─ main.py
+│  │  ├─ simulator.py
+│  │  ├─ train.py
+│  │  ├─ data_loader.py
+│  │  ├─ envs/
+│  │  │  └─ trading_env.py
+│  │  └─ agents/
+│  │     └─ ppo_agent.py
+│  ├─ models/
+│  └─ requirements.txt
+├─ frontend/
+│  ├─ index.html
+│  ├─ script.js
+│  └─ styles.css
+├─ data/
+│  ├─ mock/
+│  └─ raw/
+├─ README.md
+└─ run_all_instructions.txt
+```
+
+## Step-by-Step Setup Instructions
+
+### Step 1: Create Project Directory Structure
+```bash
+# Create main project directory
+mkdir rl-trading-simulator
+cd rl-trading-simulator
+
+# Create subdirectories
+mkdir -p backend/app/envs backend/app/agents backend/models
+mkdir -p frontend
+mkdir -p data/mock data/raw
+```
+
+### Step 2: Setup Backend
+
+#### 2.1 Create Python Virtual Environment
+```bash
+# Navigate to project root
+cd rl-trading-simulator
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# On Windows:
+venv\Scripts\activate
+# On Linux/Mac:
+source venv/bin/activate
+```
+
+#### 2.2 Install Backend Dependencies
+```bash
+# Install requirements
+pip install -r backend/requirements.txt
+
+# Verify installation
+pip list
+```
+
+#### 2.3 Generate Mock Data and Train Model (Optional)
+```bash
+# Navigate to backend directory
+cd backend
+
+# Run training script (this will auto-generate mock data if needed)
+python -m app.train --timesteps 50000
+
+# This will:
+# 1. Generate mock data for AAPL, TSLA, AMZN, SPY
+# 2. Train PPO agent for 50,000 timesteps
+# 3. Save model to models/ppo_trading.zip
+# 4. Display test results
+
+# Expected output:
+# - Training progress bar
+# - Final test results showing portfolio performance
+# - Model saved to models/ppo_trading.zip
+```
+
+**Note:** Training takes 5-10 minutes on a modern CPU. You can skip this step and use the random policy fallback.
+
+### Step 3: Start Backend Server
+
+```bash
+# Make sure you're in the project root with venv activated
+cd rl-trading-simulator
+
+# Start FastAPI server
+uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
+
+# Expected output:
+# INFO:     Uvicorn running on http://0.0.0.0:8000
+# INFO:     Application startup complete.
+```
+
+Keep this terminal window open. The server should now be running.
+
+### Step 4: Start Frontend Server
+
+Open a NEW terminal window:
+
+```bash
+# Navigate to frontend directory
+cd rl-trading-simulator/frontend
+
+# Start simple HTTP server
+# Python 3:
+python -m http.server 8080
+
+# Expected output:
+# Serving HTTP on 0.0.0.0 port 8080 (http://0.0.0.0:8080/) ...
+```
+
+Keep this terminal window open as well.
+
+### Step 5: Open Application in Browser
+
+1. Open your web browser
+2. Navigate to: http://localhost:8080
+3. You should see the RL Trading Simulator interface
+
+## Running the Simulation
+
+### Basic Usage:
+
+1. **Select Stock**: Choose from AAPL, TSLA, AMZN, or SPY
+2. **Select Date**: Choose from available dates (2025-01-02, etc.)
+3. **Adjust Speed**: Use the slider (0.1s - 1.0s per candle)
+4. **Click Play**: Start the simulation
+
+### What to Expect:
+
+- **Chart**: Live candlestick chart with BUY (green ▲) and SELL (red ▼) markers
+- **Portfolio Panel**: Real-time cash, holdings, portfolio value, P/L, and trades
+- **RL Agent Panel**: Current step, last action, reward metrics
+- **Action Log**: Chronological list of all trading actions
+
+### Demo Script for Presentation:
+
+```
+1. Open application → "Welcome to the RL Trading Simulator"
+
+2. Select AAPL and date 2025-01-02 → "I've selected Apple stock for January 2nd"
+
+3. Adjust speed to 0.3s → "Setting simulation speed to 0.3 seconds per candle for visibility"
+
+4. Click Play → "Starting real-time simulation with PPO agent"
+
+5. Point out features while running:
+   - "The green triangles show BUY signals"
+   - "Red triangles show SELL signals"
+   - "Portfolio value updates in real-time"
+   - "The agent is learning to maximize cumulative reward"
+
+6. After completion → "Simulation complete! Final return: X%, Total trades: Y"
+
+7. Click Reset → "We can reset and try different stocks"
+
+8. Select TSLA → "Let's see how it performs on Tesla"
+```
+
+## Troubleshooting
+
+### Backend Issues:
+
+**Problem**: `ModuleNotFoundError: No module named 'fastapi'`
+**Solution**: 
+```bash
+pip install -r backend/requirements.txt
+```
+
+**Problem**: `FileNotFoundError: Data not found`
+**Solution**:
+```bash
+# Generate mock data manually
+curl http://localhost:8000/api/generate-mock/AAPL/2025-01-02
+curl http://localhost:8000/api/generate-mock/TSLA/2025-01-02
+curl http://localhost:8000/api/generate-mock/AMZN/2025-01-02
+curl http://localhost:8000/api/generate-mock/SPY/2025-01-02
+```
+
+**Problem**: Port 8000 already in use
+**Solution**:
+```bash
+# Use different port
+uvicorn backend.app.main:app --reload --port 8001
+
+# Update frontend/script.js:
+# Change API_BASE to 'http://localhost:8001'
+# Change WS_BASE to 'ws://localhost:8001'
+```
+
+### Frontend Issues:
+
+**Problem**: WebSocket connection fails
+**Solution**:
+1. Verify backend is running (check terminal)
+2. Check browser console for errors (F12)
+3. Ensure correct ports in script.js
+
+**Problem**: Chart not displaying
+**Solution**:
+1. Check browser console for Plotly errors
+2. Verify internet connection (Plotly loaded from CDN)
+3. Try hard refresh (Ctrl+F5)
+
+### Training Issues:
+
+**Problem**: Training is too slow
+**Solution**:
+```bash
+# Use fewer timesteps
+python -m app.train --timesteps 10000
+
+# Or skip training and use random policy
+```
+
+**Problem**: Out of memory during training
+**Solution**:
+```bash
+# Reduce batch size in backend/app/agents/ppo_agent.py
+# Change batch_size from 64 to 32
+```
+
+## Testing the System
+
+### Test 1: Backend API
+```bash
+# Test health endpoint
+curl http://localhost:8000/health
+
+# Test available data
+curl http://localhost:8000/api/data
+
+# Should return JSON with available stocks and dates
+```
+
+### Test 2: Generate Mock Data
+```bash
+curl http://localhost:8000/api/generate-mock/AAPL/2025-01-02
+
+# Should return success message
+```
+
+### Test 3: Frontend Connection
+1. Open browser console (F12)
+2. Navigate to http://localhost:8080
+3. Check for "Initializing RL Trading Simulator..." message
+4. Verify no errors in console
+
+### Test 4: Full Simulation
+1. Select stock and date
+2. Click Play
+3. Verify:
+   - WebSocket connects (status shows "Connected")
+   - Chart updates every 0.5 seconds
+   - Portfolio values change
+   - Action log populates
+
+## Advanced Usage
+
+### Custom Data:
+
+1. Place your CSV file in `data/raw/` directory
+2. Format: `SYMBOL_DATE_1min.csv`
+3. Required columns: `timestamp, open, high, low, close, volume`
+4. Restart backend
+5. Select your custom data in the UI
+
+### Training on Custom Data:
+
+```bash
+# Modify backend/app/train.py to load your data
+# Then run:
+python -m app.train --timesteps 100000
+```
+
+### Adjusting Trading Parameters:
+
+Edit `backend/app/envs/trading_env.py`:
+- `initial_cash`: Starting capital
+- `transaction_cost`: Transaction fee (default 0.02%)
+- `lookback`: Number of historical candles in observation
+
+## Quick Start (TL;DR)
+
+```bash
+# 1. Setup
+mkdir rl-trading-simulator && cd rl-trading-simulator
+python -m venv venv
+source venv/bin/activate  # or venv\Scripts\activate on Windows
+pip install -r backend/requirements.txt
+
+# 2. Optional: Train model
+cd backend && python -m app.train --timesteps 50000 && cd ..
+
+# 3. Start backend (Terminal 1)
+uvicorn backend.app.main:app --reload --port 8000
+
+# 4. Start frontend (Terminal 2)
+cd frontend && python -m http.server 8080
+
+# 5. Open browser
+# Navigate to http://localhost:8080
+```
+
+## Notes
+
+- The system works WITHOUT training by using a random policy fallback
+- Training improves performance but is optional for demo purposes
+- WebSocket streams one candle at a time for real-time visualization
+- Chart displays last 150 candles (moving window)
+- All data is processed in-memory (no database required)
+
+## Support
+
+For issues or questions:
+1. Check browser console (F12) for JavaScript errors
+2. Check backend terminal for Python errors
+3. Verify all dependencies are installed
+4. Ensure ports 8000 and 8080 are available
+
+Enjoy your RL Trading Simulator! 🚀📈
